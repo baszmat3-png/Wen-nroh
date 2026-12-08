@@ -1,0 +1,39 @@
+# Blueprint لـ Render: خدمة ويب + قاعدة PostgreSQL
+# الاستخدام: Render Dashboard > New > Blueprint > اختر هذا المستودع
+databases:
+  - name: wain-nrooh-db
+    plan: free
+    databaseName: wainnrooh
+    user: wainnrooh
+
+services:
+  - type: web
+    name: wain-nrooh
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: wain-nrooh-db
+          property: connectionString
+      - key: PGSSL
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEB_CONCURRENCY
+        value: 1
+      # تُدخل يدوياً من لوحة Render (لا تُكتب في المستودع):
+      - key: MAPBOX_TOKEN
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false

@@ -1,0 +1,58 @@
+'use strict';
+
+const { query, close } = require('./db');
+const { config, assertConfig } = require('./config');
+const { hashPassword } = require('./auth');
+
+// type: r مطعم، h فندق، p مكان سياحي، c شركة سياحة، a شركة طيران
+const PLACES = [
+  ['ملوية سامراء', 'سامراء، المركز', 'p', 4.9, 'sam', true, 34.206, 43.88],
+  ['فندق أربيل الدولي', 'أربيل، عنكاوا', 'h', 4.8, 'erb', true, 36.23, 43.99],
+  ['مصيف شقلاوة', 'أربيل، شقلاوة', 'p', 4.8, 'mnt', true, 36.4, 44.32],
+  ['مقهى الشابندر التجريبي', 'بغداد، المتنبي', 'r', 4.7, 'food', true, 33.34, 44.39],
+  ['شلال گلي علي بگ', 'أربيل، رواندوز', 'p', 4.7, 'mnt', false, 36.63, 44.45],
+  ['مصيف سرسنك', 'دهوك، العمادية', 'p', 4.6, 'mnt', false, 37.05, 43.35],
+  ['مطعم بغداد', 'بغداد، الكرادة', 'r', 4.5, 'rest', true, 33.3, 44.43],
+  ['شركة رحلات الرافدين (تجريبي)', 'بغداد، المنصور', 'c', 4.4, 'off', true, 33.32, 44.35],
+  ['فندق دجلة', 'بغداد، الجادرية', 'h', 4.3, 'erb', false, 33.27, 44.38],
+  ['مطعم النخيل', 'البصرة، العشار', 'r', 4.2, 'food', false, 30.51, 47.83],
+  ['شركة سفريات الشمال (تجريبي)', 'السليمانية، سالم', 'c', 4.1, 'car', false, 35.56, 45.43],
+  ['طيران تجريبي', 'بغداد، المطار', 'a', 4.0, 'off', false, 33.26, 44.23],
+];
+
+async function seed() {
+  const { rows } = await query('SELECT count(*)::int AS n FROM places');
+  if (rows[0].n === 0) {
+    for (const [name, area, type, rating, image, featured, lat, lng] of PLACES) {
+      await query(
+        'INSERT INTO places (name, area, type, rating, image, featured, lat, lng) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+        [name, area, type, rating, image, featured, lat, lng]
+      );
+    }
+    console.log(`[seed] inserted ${PLACES.length} places`);
+  }
+
+  if (config.adminEmail && config.adminPassword) {
+    const hash = await hashPassword(config.adminPassword);
+    await query(
+      `INSERT INTO users (name, email, password_hash, role)
+       VALUES ('Admin', $1, $2, 'admin')
+       ON CONFLICT (lower(email)) DO UPDATE SET role = 'admin'`,
+      [config.adminEmail, hash]
+    );
+    console.log('[seed] admin user ensured:', config.adminEmail);
+  }
+}
+
+module.exports = { seed, PLACES };
+
+if (require.main === module) {
+  Promise.resolve()
+    .then(assertConfig)
+    .then(seed)
+    .catch((e) => {
+      console.error(e.message);
+      process.exitCode = 1;
+    })
+    .finally(close);
+}
