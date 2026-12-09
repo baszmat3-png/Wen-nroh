@@ -29,14 +29,19 @@ async function call(qs) {
 
 // نقبل الصفحة إن كانت مقالة (لا توضيح)، لها صورة حرة، وإحداثياتها (إن وُجدت) قرب المكان
 function accept(pg, place, requireCoords) {
-  if (!pg || pg.missing !== undefined || (pg.pageprops && pg.pageprops.disambiguation !== undefined)) return null;
+  const why = (m) => { console.warn(`[photos] ${place.wiki_title}: ${m}`); return null; };
+  if (!pg) return why('no page');
+  if (pg.missing !== undefined) return why('missing');
+  if (pg.pageprops && pg.pageprops.disambiguation !== undefined) return why('disambiguation');
   const src = pg.thumbnail && pg.thumbnail.source;
-  if (!src || !src.startsWith('https://upload.wikimedia.org/')) return null;
+  if (!src) return why(`no thumbnail (title: ${pg.title})`);
+  if (!src.startsWith('https://upload.wikimedia.org/')) return why(`thumbnail host: ${src.slice(0, 40)}`);
   const c = pg.coordinates && pg.coordinates[0];
   if (c) {
-    if (km(place.lat, place.lng, c.lat, c.lon) > MAX_KM) return null;
+    const d = km(place.lat, place.lng, c.lat, c.lon);
+    if (d > MAX_KM) return why(`${Math.round(d)}km away (${pg.title})`);
   } else if (requireCoords) {
-    return null;
+    return why('search hit without coordinates');
   }
   return { src, page: `https://en.wikipedia.org/wiki/${encodeURIComponent(pg.title.replace(/ /g, '_'))}` };
 }
