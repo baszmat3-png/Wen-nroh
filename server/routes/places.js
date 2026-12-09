@@ -9,7 +9,7 @@ const { TYPES, clampInt } = require('../validate');
 const router = express.Router();
 const cache = new TtlCache(500);
 
-const COLS = `id, name, area, type, rating::float8 AS rating, featured, image, lat, lng, description, phone`;
+const COLS = `id, name, area, type, rating::float8 AS rating, featured, image, images, lat, lng, description, phone, services, website`;
 
 // المسافة بالكيلومتر (هافرساين) داخل SQL
 const distSql = (latP, lngP) =>
@@ -44,7 +44,7 @@ router.get('/', async (req, res, next) => {
       }
     }
 
-    const where = ['active'];
+    const where = ['active', "status = 'approved'"];
     const params = [];
     if (type) { params.push(type); where.push(`type = $${params.length}`); }
     if (featured) where.push('featured');
@@ -89,7 +89,7 @@ router.get('/', async (req, res, next) => {
 
 router.get('/:id(\\d+)', async (req, res, next) => {
   try {
-    const { rows } = await query(`SELECT ${COLS} FROM places WHERE id = $1 AND active`, [req.params.id]);
+    const { rows } = await query(`SELECT ${COLS} FROM places WHERE id = $1 AND active AND status = 'approved'`, [req.params.id]);
     if (!rows.length) return res.status(404).json({ error: 'المكان غير موجود' });
     res.set('Cache-Control', 'public, max-age=30');
     res.json(rows[0]);

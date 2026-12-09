@@ -11,7 +11,7 @@ router.get('/', async (req, res, next) => {
   try {
     const { rows } = await query(
       `SELECT place_id FROM favorites f JOIN places p ON p.id = f.place_id
-       WHERE f.user_id = $1 AND p.active ORDER BY f.created_at DESC`,
+       WHERE f.user_id = $1 AND p.active AND p.status = 'approved' ORDER BY f.created_at DESC`,
       [req.user.id]
     );
     res.set('Cache-Control', 'no-store');
@@ -25,7 +25,7 @@ router.put('/:placeId(\\d+)', async (req, res, next) => {
   try {
     const { rowCount } = await query(
       `INSERT INTO favorites (user_id, place_id)
-       SELECT $1, id FROM places WHERE id = $2 AND active
+       SELECT $1::uuid, id FROM places WHERE id = $2 AND active AND status = 'approved'
        ON CONFLICT DO NOTHING`,
       [req.user.id, req.params.placeId]
     );
@@ -60,7 +60,7 @@ router.post('/merge', async (req, res, next) => {
     if (ids.length) {
       await query(
         `INSERT INTO favorites (user_id, place_id)
-         SELECT $1, id FROM places WHERE id = ANY($2::int[]) AND active
+         SELECT $1::uuid, id FROM places WHERE id = ANY($2::int[]) AND active AND status = 'approved'
          ON CONFLICT DO NOTHING`,
         [req.user.id, ids]
       );

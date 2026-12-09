@@ -69,7 +69,82 @@ function parsePlace(body = {}, partial = false) {
   if (has('active')) out.active = Boolean(body.active);
   if (has('description')) out.description = str(body.description, 2000);
   if (has('phone')) out.phone = str(body.phone, 30);
+  if (has('services')) out.services = str(body.services, 2000);
+  if (has('website')) out.website = cleanUrl(body.website);
   return { errors, value: out };
 }
 
-module.exports = { TYPES, IMAGES, clampInt, parseRegister, parseLogin, parsePlace };
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const POST_KINDS = ['news', 'question', 'offer'];
+// الصورة الافتراضية حسب النوع عندما لا يرفع المستخدم صوراً
+const DEFAULT_IMAGE = { p: 'sam', h: 'erb', r: 'rest', c: 'off', a: 'off' };
+
+const uuidList = (v, max) =>
+  Array.isArray(v) ? [...new Set(v.filter((x) => typeof x === 'string' && UUID_RE.test(x)).map((x) => x.toLowerCase()))].slice(0, max) : [];
+
+function cleanUrl(v) {
+  const u = str(v, 200);
+  if (!u) return '';
+  try {
+    const p = new URL(u);
+    return p.protocol === 'https:' || p.protocol === 'http:' ? p.href : '';
+  } catch {
+    return '';
+  }
+}
+
+// إضافة مكان/شركة من مستخدم (تذهب للمراجعة)
+function parseSubmission(body = {}) {
+  const errors = [];
+  const v = {
+    name: str(body.name, 120),
+    area: str(body.area, 120),
+    type: str(body.type, 1),
+    description: str(body.description, 2000),
+    phone: str(body.phone, 30),
+    website: cleanUrl(body.website),
+    services: str(body.services, 2000),
+    lat: Number(body.lat),
+    lng: Number(body.lng),
+    images: uuidList(body.images, 5),
+  };
+  if (v.name.length < 2) errors.push('اسم المكان مطلوب');
+  if (!v.area) errors.push('المنطقة مطلوبة');
+  if (!TYPES.includes(v.type)) errors.push('النوع غير صالح');
+  if (v.description.length < 10) errors.push('اكتب وصفاً لا يقل عن 10 أحرف');
+  if (!(v.lat >= -90 && v.lat <= 90) || !(v.lng >= -180 && v.lng <= 180) || (v.lat === 0 && v.lng === 0)) errors.push('حدّد موقع المكان على الخريطة');
+  return { errors, value: v };
+}
+
+function parseOffer(body = {}) {
+  const errors = [];
+  const v = {
+    title: str(body.title, 150),
+    details: str(body.details, 1000),
+    price_text: str(body.price_text, 60),
+    valid_until: /^\d{4}-\d{2}-\d{2}$/.test(str(body.valid_until, 10)) ? str(body.valid_until, 10) : null,
+  };
+  if (v.title.length < 3) errors.push('عنوان العرض مطلوب');
+  return { errors, value: v };
+}
+
+function parsePost(body = {}) {
+  const errors = [];
+  const v = {
+    kind: str(body.kind, 10),
+    title: str(body.title, 150),
+    text: str(body.body, 3000),
+    image: uuidList([body.image], 1)[0] || null,
+  };
+  if (!POST_KINDS.includes(v.kind)) errors.push('نوع المنشور غير صالح');
+  if (v.title.length < 3) errors.push('العنوان مطلوب');
+  if (v.text.length < 3) errors.push('اكتب نص المنشور');
+  return { errors, value: v };
+}
+
+const parseComment = (body = {}) => str(body.body, 1000);
+
+module.exports = {
+  TYPES, IMAGES, POST_KINDS, DEFAULT_IMAGE, UUID_RE, clampInt,
+  parseRegister, parseLogin, parsePlace, parseSubmission, parseOffer, parsePost, parseComment,
+};

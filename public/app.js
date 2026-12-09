@@ -20,6 +20,9 @@ const P = {
   bell: 'M6 16V10a6 6 0 0112 0v6l2 2H4zM10 21h4',
   back: 'M4 12h16M14 6l6 6-6 6',
   go: 'M15 6l-6 6 6 6',
+  news: 'M4 5h13v14H4zM17 8h3v9a2 2 0 01-2 2M7 9h7M7 13h7',
+  plus: 'M12 5v14M5 12h14',
+  chat: 'M4 5h16v11H9l-5 4z',
   loc: 'M12 5a7 7 0 100 14 7 7 0 000-14zM12 11v2M12 1v4M12 19v4M1 12h4M19 12h4',
 };
 const ic = (n) => `<svg viewBox="0 0 24 24"><path d="${P[n]}"/></svg>`;
@@ -31,7 +34,20 @@ const T = {
   a: ['🛫 شركة طيران', '#1d4ed8'],
 };
 const IMG_OPTS = [['sam', 'آثار'], ['erb', 'فندق'], ['mnt', 'طبيعة'], ['food', 'مقهى'], ['rest', 'مطعم'], ['off', 'شركة'], ['car', 'سفريات'], ['room', 'غرفة'], ['night', 'ليلي']].map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
-const img = (x) => `/img/${esc(x.image)}.jpg`;
+// صورة الغلاف: أول صورة مرفوعة، وإلا الصورة الافتراضية للنوع
+const img = (x) => (x.images && x.images.length ? `/api/images/${esc(x.images[0])}` : `/img/${esc(x.image)}.jpg`);
+const imgUrl = (id) => `/api/images/${esc(id)}`;
+// نقاط التوسعة (تستخدمها news.js و submit.js و admin.js)
+const ACT = {}; // data-act="name"  ->  دالة (العنصر، الحدث)
+const FORM = {}; // data-form="name" ->  دالة (النموذج، البيانات)
+const AFTER = []; // تُستدعى بعد كل رسم للصفحة
+const ago = (d) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(d)) / 60000));
+  if (m < 1) return 'الآن';
+  if (m < 60) return `منذ ${m} د`;
+  if (m < 1440) return `منذ ${Math.round(m / 60)} س`;
+  return `منذ ${Math.round(m / 1440)} يوم`;
+};
 
 /* ───────── الحالة ───────── */
 const S = {
@@ -102,6 +118,7 @@ const dist = (x) => (x.distance != null ? `${Math.round(x.distance)} كم` : 'ف
 const heart = (x) => `<button class="fav ${S.fav.includes(x.id) ? 'on' : ''}" data-fav="${x.id}" aria-label="المفضلة">${ic('heart')}</button>`;
 const card = (x, v) => `<article class="${v ? 'v' : 'l'}" data-open="${x.id}"><div class="pic"><img src="${img(x)}" alt="" loading="lazy">${heart(x)}<span class="badge" style="background:${T[x.type][1]}">${T[x.type][0]}</span>${x.featured ? '<span class="feat">✨ مميز</span>' : ''}</div><div class="in"><h3>${esc(x.name)}</h3><div class="mu">📍 ${esc(x.area)}</div>${x.type === 'c' ? '<small class="mu">رحلات داخلية • رحلات خارجية</small>' : ''}<div class="meta"><span><span class="star">★</span> ${x.rating}</span><span>${dist(x)}</span><b>مفتوح</b></div></div></article>`;
 const sec = (t, s, l, h = 'places') => `<div class="sec row sp"><div><h2>${t}</h2><div class="mu">${s}</div></div><a href="#${h}">عرض الكل</a></div>` + (l ? `<div class="scroll">${l.map((x) => card(x, 1)).join('')}</div>` : '');
+const offersSec = (l) => (l.length ? `<div class="sec row sp"><div><h2>عروض الشركات</h2><div class="mu">أحدث العروض المعتمدة</div></div><a href="#news">الأخبار</a></div><div class="scroll">${l.map((o) => `<a class="offer" href="#place-${o.place_id}"><b>${esc(o.title)}</b><span class="mu">${esc(o.place_name)}</span>${o.price_text ? `<em>${esc(o.price_text)}</em>` : ''}</a>`).join('')}</div>` : '');
 const empty = (i, t, p, b) => `<div class="empty"><div class="round">${ic(i)}</div><h2>${t}</h2><p class="mu">${p}</p>${b}</div>`;
 const bar = (t, b) => `<div class="top row">${b ? `<a href="#${b}" aria-label="رجوع">${ic('back')}</a>` : ''}${t}</div>`;
 const errBox = (m) => `<div class="empty"><p class="mu">${esc(m)}</p><button class="btn" data-retry>إعادة المحاولة</button></div>`;
@@ -124,10 +141,11 @@ const V = {
       S.me ? api(placesUrl({ sort: 'distance', limit: 5 }), { auth: false }) : null,
     ]);
     const mapItems = (await api(placesUrl({ limit: 100 }), { auth: false })).items;
+    const offers = (await api('/offers?limit=6', { auth: false }).catch(() => ({ items: [] }))).items;
     return `<header class="h"><div class="row"><img src="/img/logo.jpg" width="44" height="44" style="border-radius:12px" alt=""><span class="mu" style="flex:1">${S.user ? `أهلاً ${esc(S.user.name)} 👋` : 'أهلاً بك 👋'}</span><button class="round" data-bell aria-label="الإشعارات">${ic('bell')}</button></div><h1 style="margin-top:16px">وين نروح؟</h1><div class="mu">اكتشف أفضل الأماكن القريبة منك</div><a class="search" href="#places">${ic('search')} ابحث عن مكان، مطعم، فندق أو ...</a></header>
 <a class="ban" href="#places"><img id="bi" src="${S.slide % 2 ? '/img/night.jpg' : '/img/room.jpg'}" alt=""><div><h2>فنادق مختارة</h2><span>إقامة مريحة أينما كانت وجهتك</span></div></a><div class="dots">${[0, 1, 2, 3].map((i) => `<i class="${i === S.slide ? 'on' : ''}"></i>`).join('')}</div>${chips()}${locBtn}<p class="c mu">${esc(S.msg)}</p><div style="margin-top:16px">${pinMap(mapItems.slice(0, 1))}</div>
 ${sec('أماكن قريبة منك', 'اقتراحات حول موقعك الحالي', near && near.items)}${S.me ? '' : empty('loc', 'فعّل موقعك', 'فعّل خدمة الموقع لعرض أقرب الأماكن إلى موقعك الحالي.', '<button class="btn" data-loc>← استخدام موقعي الحالي</button>')}
-${sec('أماكن مميزة', 'اختيارات تستحق التجربة', feat.items)}${sec('شركات السياحة', 'خطط رحلتك مع أفضل الشركات', comp.items, 'companies')}${sec('الأكثر زيارة', 'الأكثر رواجاً هذا الأسبوع', top.items)}`;
+${sec('أماكن مميزة', 'اختيارات تستحق التجربة', feat.items)}${offersSec(offers)}${sec('شركات السياحة', 'خطط رحلتك مع أفضل الشركات', comp.items, 'companies')}${sec('الأكثر زيارة', 'الأكثر رواجاً هذا الأسبوع', top.items)}`;
   },
 
   async map() {
@@ -156,7 +174,8 @@ ${sec('أماكن مميزة', 'اختيارات تستحق التجربة', fea
       ? `<div class="box"><div class="it">👤<div>${esc(S.user.name)}<div class="mu">${esc(S.user.email)}</div></div></div><button class="it" data-logout>🚪<div>تسجيل الخروج</div></button></div>`
       : `<div class="box">${item('👤', 'تسجيل الدخول / إنشاء حساب', 'احفظ مفضلتك على حسابك', 'login')}</div>`;
     return bar('الإعدادات') + `<div class="gt">الحساب</div>${account}<div class="gt">المظهر واللغة</div><div class="box"><button class="it" data-theme-btn>🌙<div>الوضع الليلي<div class="mu">${isDark() ? 'الوضع الليلي مفعّل' : 'الوضع الفاتح مفعّل'}</div></div>${isDark() ? '🔵' : '⚪'}</button><div class="it">🌐<div>اللغة<div class="mu">العربية</div></div></div></div>` +
-      (S.user && S.user.role === 'admin' ? `<div class="gt">الإدارة</div><div class="box">${item('⇥', 'لوحة التحكم', 'إدارة الأماكن والإحصائيات', 'admin')}</div>` : '') +
+      (S.user ? `<div class="gt">مساهماتي</div><div class="box">${item('➕', 'إضافة مكان أو شركة', 'تُراجع قبل ظهورها للجميع', 'add')}${item('📋', 'طلباتي وعروضي', 'حالة المراجعة وإضافة العروض', 'mine')}</div>` : '') +
+      (S.user && S.user.role === 'admin' ? `<div class="gt">الإدارة</div><div class="box"><a class="it" href="/admin/">🛠️<div>لوحة التحكم<div class="mu">إدارة كل شيء</div></div>${ic('go')}</a></div>` : '') +
       `<div class="gt">عن التطبيق</div><div class="box">${item('ⓘ', 'حول التطبيق', 'وين نروح؟ · دليل سياحي عراقي', 'about')}${item('🛡️', 'سياسة الخصوصية', '', 'privacy')}${item('⚖️', 'شروط الاستخدام', '', 'terms')}</div><div class="gt">الدعم والمشاركة</div><div class="box"><button class="it" data-share>🔗<div>مشاركة التطبيق</div>${ic('go')}</button><div class="it">✉️<div>تواصل معنا<div class="mu">hello@wainnrooh.com</div></div></div></div><p class="c mu">${esc(S.msg)}</p>${logo(54)}<p class="c mu">وين نروح؟<br>الإصدار 2.0.0</p>`;
   },
 
@@ -166,15 +185,6 @@ ${sec('أماكن مميزة', 'اختيارات تستحق التجربة', fea
 <form class="box form" data-form="register" style="padding:16px"><h2>حساب جديد</h2><label>الاسم<input name="name" required minlength="2" maxlength="80" autocomplete="name"></label><label>البريد الإلكتروني<input name="email" type="email" required autocomplete="email" dir="ltr"></label><label>كلمة المرور (8 أحرف على الأقل)<input name="password" type="password" required minlength="8" maxlength="128" autocomplete="new-password" dir="ltr"></label><button class="btn" type="submit">إنشاء الحساب</button></form>`;
   },
 
-  async admin() {
-    if (!S.user || S.user.role !== 'admin') return bar('لوحة التحكم', 'prefs') + empty('gear', 'غير مصرّح', 'هذه الصفحة للمشرفين فقط.', '<a class="btn" href="#login">تسجيل الدخول</a>');
-    const [stats, list] = await Promise.all([api('/admin/stats'), api('/admin/places')]);
-    const types = Object.entries(T).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('');
-    return bar('لوحة التحكم', 'prefs') + `<div class="stats"><div><b>${stats.users}</b><span class="mu">مستخدم</span></div><div><b>${stats.places}</b><span class="mu">مكان</span></div><div><b>${stats.favorites}</b><span class="mu">مفضلة</span></div></div>
-<form class="box form" data-form="place" style="padding:16px"><h2>إضافة مكان</h2><label>الاسم<input name="name" required maxlength="120"></label><label>المنطقة (مثال: بغداد، الكرادة)<input name="area" required maxlength="120"></label><label>النوع<select name="type">${types}</select></label><div class="row"><label style="flex:1">خط العرض<input name="lat" type="number" step="any" required dir="ltr"></label><label style="flex:1">خط الطول<input name="lng" type="number" step="any" required dir="ltr"></label></div><label>التقييم (0-5)<input name="rating" type="number" min="0" max="5" step="0.1" value="4" dir="ltr"></label><label>الصورة<select name="image">${IMG_OPTS}</select></label><label>الوصف<input name="description" maxlength="2000"></label><label class="row"><input name="featured" type="checkbox" style="width:auto"> مميز</label><p class="err" role="alert">${esc(S.msg)}</p><button class="btn" type="submit">حفظ</button></form>
-<div class="gt">كل الأماكن (${list.items.length})</div><div class="box">${list.items.map((x) => `<div class="it"><div>${esc(x.name)}${x.active ? '' : ' <small class="mu">(مخفي)</small>'}<div class="mu">${T[x.type][0]} · ${esc(x.area)}</div></div>${x.active ? `<button class="chip" data-del="${x.id}">إخفاء</button>` : `<button class="chip" data-restore="${x.id}">إظهار</button>`}</div>`).join('')}</div>`;
-  },
-
   async about() {
     return bar('حول التطبيق', 'prefs') + `${logo(126)}<h1 class="c">وين نروح؟</h1><p class="c mu">الإصدار 2.0.0</p><br><div class="box" style="padding:16px;line-height:2"><h2>عن التطبيق</h2><p class="mu">دليل سياحي يساعدك على اكتشاف أفضل الأماكن السياحية والمطاعم والفنادق وشركات السياحة القريبة منك في العراق، مع تفاصيل شاملة لكل مكان.</p></div><div class="box"><div class="it">✉️<div>راسلنا<div class="mu">hello@wainnrooh.com</div></div></div></div>`;
   },
@@ -182,10 +192,13 @@ ${sec('أماكن مميزة', 'اختيارات تستحق التجربة', fea
   async terms() { return bar('شروط الاستخدام', 'prefs') + '<p class="pad mu">لم يُضف النص بعد.</p>'; },
 
   async place(id) {
-    const x = await api(`/places/${id}`, { auth: false });
+    const [x, off] = await Promise.all([api(`/places/${id}`, { auth: false }), api(`/offers/place/${id}`, { auth: false }).catch(() => ({ items: [] }))]);
     const maps = `https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}`;
-    return bar(esc(x.name), 'places') + card({ ...x, distance: S.me ? haversine(S.me, x) : null }, 0).replace('class="l"', 'class="l" style="height:156px"') +
-      `<div class="box" style="padding:16px;line-height:1.9"><p class="mu">${T[x.type][0]} في ${esc(x.area)}</p>${x.description ? `<p>${esc(x.description)}</p>` : ''}${x.phone ? `<p dir="ltr" style="text-align:right">${esc(x.phone)}</p>` : ''}<p><a class="btn" href="${maps}" target="_blank" rel="noopener noreferrer">افتح في الخرائط</a></p></div>`;
+    const gallery = x.images && x.images.length > 1 ? `<div class="scroll gallery">${x.images.map((i) => `<img src="${imgUrl(i)}" alt="" loading="lazy">`).join('')}</div>` : '';
+    const site = x.website ? `<p><a class="lnk" href="${esc(x.website)}" target="_blank" rel="noopener noreferrer">🌐 الموقع الإلكتروني</a></p>` : '';
+    const offers = off.items.length ? `<div class="gt">العروض</div><div class="box">${off.items.map((o) => `<div class="it"><div><b>${esc(o.title)}</b>${o.price_text ? ` <em class="pr">${esc(o.price_text)}</em>` : ''}<div class="mu">${esc(o.details)}${o.valid_until ? ` · حتى ${esc(String(o.valid_until).slice(0, 10))}` : ''}</div></div></div>`).join('')}</div>` : '';
+    return bar(esc(x.name), 'places') + card({ ...x, distance: S.me ? haversine(S.me, x) : null }, 0) + gallery +
+      `<div class="box" style="padding:16px;line-height:1.9"><p class="mu">${T[x.type][0]} في ${esc(x.area)}</p>${x.description ? `<p>${esc(x.description)}</p>` : ''}${x.services ? `<h3 style="margin-top:10px;white-space:normal">الخدمات</h3><p class="mu" style="white-space:pre-line">${esc(x.services)}</p>` : ''}${x.phone ? `<p dir="ltr" style="text-align:right"><a class="lnk" href="tel:${esc(x.phone)}">${esc(x.phone)}</a></p>` : ''}${site}<p><a class="btn" href="${maps}" target="_blank" rel="noopener noreferrer">افتح في الخرائط</a></p></div>${offers}`;
   },
 };
 
@@ -245,7 +258,7 @@ async function realMap(places) {
 }
 
 /* ───────── الرسم والتوجيه ───────── */
-const NAV = [['home', 'الرئيسية', 'home'], ['map', 'الخريطة', 'map'], ['places', 'الأماكن', 'pin'], ['companies', 'الشركات', 'bag'], ['favorites', 'المفضلة', 'heart'], ['prefs', 'الإعدادات', 'gear']];
+const NAV = [['home', 'الرئيسية', 'home'], ['map', 'الخريطة', 'map'], ['places', 'الأماكن', 'pin'], ['news', 'الأخبار', 'news'], ['favorites', 'المفضلة', 'heart'], ['prefs', 'الإعدادات', 'gear']];
 let drawSeq = 0;
 
 async function draw() {
@@ -262,6 +275,7 @@ async function draw() {
   }
   if (seq !== drawSeq) return; // وصل طلب أحدث
   $('#m').innerHTML = html;
+  AFTER.forEach((f) => { try { f(r); } catch (e) { console.error(e); } });
   if ($('#m').querySelector('[data-map]')) {
     api(placesUrl({ limit: 100 }), { auth: false }).then((d) => seq === drawSeq && realMap(d.items)).catch(() => {});
   }
@@ -269,7 +283,9 @@ async function draw() {
 
 /* ───────── الأحداث ───────── */
 document.addEventListener('click', async (e) => {
-  const b = e.target.closest('[data-fav],[data-open],[data-cat],[data-sort],[data-loc],[data-theme-btn],[data-share],[data-bell],[data-retry],[data-logout],[data-del],[data-restore]');
+  const act = e.target.closest('[data-act]');
+  if (act) { e.preventDefault(); try { await ACT[act.dataset.act]?.(act, e); } catch (err) { S.msg = err.message; draw(); } return; }
+  const b = e.target.closest('[data-fav],[data-open],[data-cat],[data-sort],[data-loc],[data-theme-btn],[data-share],[data-bell],[data-retry],[data-logout]');
   if (!b) return;
   const d = b.dataset;
   if (d.fav) { e.preventDefault(); await toggleFav(+d.fav); b.classList.toggle('on', S.fav.includes(+d.fav)); if (location.hash === '#favorites') draw(); return; }
@@ -288,9 +304,6 @@ document.addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(location.origin); S.msg = 'تم نسخ الرابط'; } catch { S.msg = 'انسخ رابط الصفحة من المتصفح للمشاركة.'; }
   } else if ('bell' in d) { b.outerHTML = '<small class="mu">لا إشعارات</small>'; return; }
   else if ('logout' in d) { logoutLocal(); S.fav = store.get('fav') || []; }
-  else if (d.del || d.restore) {
-    try { await api(`/admin/places/${d.del || d.restore}`, d.del ? { method: 'DELETE' } : { method: 'PUT', body: { active: true } }); } catch (err) { S.msg = err.message; }
-  }
   draw();
 });
 
@@ -299,6 +312,7 @@ document.addEventListener('submit', async (e) => {
   if (!f) return;
   e.preventDefault();
   const kind = f.dataset.form;
+  if (FORM[kind]) { e.preventDefault(); try { await FORM[kind](f, Object.fromEntries(new FormData(f))); } catch (err) { const el = f.querySelector('.err'); if (el) el.textContent = err.message; } return; }
   const fd = Object.fromEntries(new FormData(f));
   const btn = f.querySelector('button[type=submit]');
   btn.disabled = true;
@@ -310,9 +324,6 @@ document.addEventListener('submit', async (e) => {
       await syncFavorites();
       location.hash = 'prefs';
       return;
-    }
-    if (kind === 'place') {
-      await api('/admin/places', { method: 'POST', body: { ...fd, featured: fd.featured === 'on', lat: +fd.lat, lng: +fd.lng, rating: +fd.rating } });
     }
   } catch (err) {
     S.msg = err.message;

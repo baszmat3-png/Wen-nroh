@@ -67,6 +67,10 @@ function createApp() {
   app.use('/api/auth', require('./routes/auth'));
   app.use('/api/places', require('./routes/places'));
   app.use('/api/favorites', require('./routes/favorites'));
+  app.use('/api/images', require('./routes/images'));
+  app.use('/api/my', require('./routes/submissions'));
+  app.use('/api/offers', require('./routes/offers'));
+  app.use('/api/posts', require('./routes/posts'));
   app.use('/api/admin', require('./routes/admin'));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'غير موجود' }));
 

@@ -50,6 +50,15 @@ npm test
 - **الذاكرة 512MB:** لذلك `WEB_CONCURRENCY=1` و`PG_POOL_MAX=5`. لا ترفعهما إلا مع خطة أكبر.
 - حد الحساب المجاني 25 خدمة.
 
+## الميزات المجتمعية
+
+- **إضافة الأماكن والشركات:** أي مستخدم مسجّل يضيف مكاناً أو شركة مع صور (تُصغَّر في المتصفح وتُخزَّن في القاعدة)، وتفاصيل، وخدمات، وموقع على الخريطة. تذهب للمراجعة ولا تظهر للجميع قبل موافقة المشرف.
+- **العروض:** صاحب المكان المعتمد يضيف عروضاً، وتُراجع كذلك قبل ظهورها.
+- **آخر الأخبار:** منشورات (خبر / سؤال / عرض) تظهر فوراً للجميع، مع تعليقات وإعجاب. للمشرف إخفاء أي منشور أو حذفه.
+- **لوحة التحكم:** على `/admin/` للمشرفين فقط: نظرة عامة ورسوم، قائمة المراجعة، إدارة الأماكن والعروض والمنشورات والمستخدمين (تغيير الدور والإيقاف).
+
+> نشر مشرف أول: ضع `ADMIN_EMAIL` و`ADMIN_PASSWORD` في المتغيرات ثم ادخل من `/admin/`.
+
 ## واجهة API
 
 | المسار | الوصف |
@@ -60,7 +69,11 @@ npm test
 | `GET /api/places/:id` | مكان واحد |
 | `POST /api/auth/register` · `POST /api/auth/login` · `GET /api/auth/me` | الحساب |
 | `GET /api/favorites` · `PUT/DELETE /api/favorites/:placeId` · `POST /api/favorites/merge` | المفضلة (يلزم توكن) |
-| `GET /api/admin/stats` · `GET/POST /api/admin/places` · `PUT/DELETE /api/admin/places/:id` | الإدارة (مشرف فقط) |
+| `POST /api/images` (جسم ثنائي) · `GET /api/images/:id` | رفع الصور وعرضها |
+| `GET/POST /api/my/places` · `GET/POST /api/my/offers`… | إضافاتي (مكان، عرض) وحالة المراجعة |
+| `GET /api/offers` · `GET /api/offers/place/:id` | العروض المعتمدة |
+| `GET/POST /api/posts` · `PUT/DELETE /api/posts/:id/like` · `GET/POST /api/posts/:id/comments` | الأخبار والتعليقات والإعجاب |
+| `/api/admin/*` (stats, overview, review, places, offers, users, posts) | لوحة التحكم (مشرف فقط) |
 
 الأنواع: `r` مطعم، `h` فندق، `p` مكان سياحي، `c` شركة سياحة، `a` شركة طيران.
 
