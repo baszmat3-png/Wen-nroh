@@ -9,6 +9,10 @@ function startWorker() {
   const server = createApp().listen(config.port, () => {
     console.log(`[server] pid ${process.pid} listening on :${config.port}`);
   });
+  // جلب صور الأماكن في الخلفية: مرة واحدة فقط (العملية الرئيسية أو العامل الأول)
+  if (cluster.isPrimary || (cluster.worker && cluster.worker.id === 1)) {
+    setTimeout(() => require('./photos').run().catch(() => {}), 3000).unref();
+  }
   // أطول من مهلة موازن الحمل حتى لا تُقطع الاتصالات الخاملة مبكراً
   server.keepAliveTimeout = 65_000;
   server.headersTimeout = 66_000;

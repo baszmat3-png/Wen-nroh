@@ -36,6 +36,10 @@ async function seedCatalog() {
     added += r.rowCount;
   }
   if (added) console.log(`[seed] catalog: added ${added} places`);
+  // الأماكن الأولية القديمة: نربط الصحيح منها بمقالة ويكيبيديا ليأخذ صورته الحقيقية
+  for (const [name, wiki] of [['ملوية سامراء', 'Great_Mosque_of_Samarra'], ['مصيف شقلاوة', 'Shaqlawa']]) {
+    await query("UPDATE places SET wiki_title = $2 WHERE ext_key IS NULL AND name = $1 AND wiki_title = ''", [name, wiki]);
+  }
 }
 
 async function seed() {

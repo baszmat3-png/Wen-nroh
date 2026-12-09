@@ -35,9 +35,13 @@ const T = {
 };
 const IMG_OPTS = [['sam', 'آثار'], ['erb', 'فندق'], ['mnt', 'طبيعة'], ['food', 'مقهى'], ['rest', 'مطعم'], ['off', 'شركة'], ['car', 'سفريات'], ['room', 'غرفة'], ['night', 'ليلي']].map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 // صورة الغلاف: أول صورة مرفوعة، وإلا الصورة الافتراضية للنوع
-const img = (x) => (x.images && x.images.length ? `/api/images/${esc(x.images[0])}` : /^https:\/\/upload\.wikimedia\.org\//.test(x.photo_url || '') ? esc(x.photo_url) : `/img/${esc(x.image)}.jpg`);
-// إن فشلت الصورة الخارجية نعود لصورة النوع الافتراضية
-document.addEventListener('error', (e) => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.fb && !t.dataset.done) { t.dataset.done = 1; t.src = t.dataset.fb; } }, true);
+// صورة حقيقية فقط (مرفوعة أو من ويكيبيديا)؛ وإلا بديل محايد حسب النوع بدل صورة عامة لا تخص المكان
+const REAL = (x) => (x.images && x.images.length ? `/api/images/${esc(x.images[0])}` : /^https:\/\/upload\.wikimedia\.org\//.test(x.photo_url || '') ? esc(x.photo_url) : '');
+const PH = { r: ['🍽️', '#f59e0b,#b45309'], h: ['🏨', '#60a5fa,#1d4ed8'], p: ['📍', '#34d399,#047857'], c: ['🧭', '#a78bfa,#6d28d9'], a: ['✈️', '#38bdf8,#0369a1'] };
+const ph = (t) => `<div class="ph" style="background:linear-gradient(135deg,${(PH[t] || PH.p)[1]})"><span>${(PH[t] || PH.p)[0]}</span></div>`;
+const img = (x) => REAL(x) || `/img/${esc(x.image)}.jpg`;
+// إن فشلت صورة خارجية نبدلها بالبديل المحايد
+document.addEventListener('error', (e) => { const t = e.target; if (t.tagName === 'IMG' && t.dataset.t) t.outerHTML = ph(t.dataset.t); }, true);
 const imgUrl = (id) => `/api/images/${esc(id)}`;
 // نقاط التوسعة (تستخدمها news.js و submit.js و admin.js)
 const ACT = {}; // data-act="name"  ->  دالة (العنصر، الحدث)
@@ -118,7 +122,7 @@ async function toggleFav(id) {
 /* ───────── قوالب العرض ───────── */
 const dist = (x) => (x.distance != null ? `${Math.round(x.distance)} كم` : 'فعّل موقعك');
 const heart = (x) => `<button class="fav ${S.fav.includes(x.id) ? 'on' : ''}" data-fav="${x.id}" aria-label="المفضلة">${ic('heart')}</button>`;
-const card = (x, v) => `<article class="${v ? 'v' : 'l'}" data-open="${x.id}"><div class="pic"><img src="${img(x)}" data-fb="/img/${esc(x.image)}.jpg" alt="" loading="lazy">${heart(x)}<span class="badge" style="background:${T[x.type][1]}">${T[x.type][0]}</span>${x.featured ? '<span class="feat">✨ مميز</span>' : ''}</div><div class="in"><h3>${esc(x.name)}</h3><div class="mu">📍 ${esc(x.area)}</div>${x.type === 'c' ? '<small class="mu">رحلات داخلية • رحلات خارجية</small>' : ''}<div class="meta"><span><span class="star">★</span> ${x.rating > 0 ? x.rating : 'جديد'}</span><span>${dist(x)}</span><b>مفتوح</b></div></div></article>`;
+const card = (x, v) => `<article class="${v ? 'v' : 'l'}" data-open="${x.id}"><div class="pic">${REAL(x) ? `<img src="${REAL(x)}" data-t="${esc(x.type)}" alt="${esc(x.name)}" loading="lazy">` : ph(x.type)}${heart(x)}<span class="badge" style="background:${T[x.type][1]}">${T[x.type][0]}</span>${x.featured ? '<span class="feat">✨ مميز</span>' : ''}</div><div class="in"><h3>${esc(x.name)}</h3><div class="mu">📍 ${esc(x.area)}</div>${x.type === 'c' ? '<small class="mu">رحلات داخلية • رحلات خارجية</small>' : ''}<div class="meta"><span><span class="star">★</span> ${x.rating > 0 ? x.rating : 'جديد'}</span><span>${dist(x)}</span><b>مفتوح</b></div></div></article>`;
 const sec = (t, s, l, h = 'places') => `<div class="sec row sp"><div><h2>${t}</h2><div class="mu">${s}</div></div><a href="#${h}">عرض الكل</a></div>` + (l ? `<div class="scroll">${l.map((x) => card(x, 1)).join('')}</div>` : '');
 const offersSec = (l) => (l.length ? `<div class="sec row sp"><div><h2>عروض الشركات</h2><div class="mu">أحدث العروض المعتمدة</div></div><a href="#news">الأخبار</a></div><div class="scroll">${l.map((o) => `<a class="offer" href="#place-${o.place_id}"><b>${esc(o.title)}</b><span class="mu">${esc(o.place_name)}</span>${o.price_text ? `<em>${esc(o.price_text)}</em>` : ''}</a>`).join('')}</div>` : '');
 const empty = (i, t, p, b) => `<div class="empty"><div class="round">${ic(i)}</div><h2>${t}</h2><p class="mu">${p}</p>${b}</div>`;
