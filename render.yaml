@@ -12,7 +12,7 @@ services:
     name: wain-nrooh
     runtime: node
     plan: free
-    buildCommand: npm install --omit=dev
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
     autoDeploy: true
