@@ -5,7 +5,7 @@
 // بدلاً من صورة عامة لا تخصه. يتحقق من أن إحداثيات المقالة قريبة من المكان لتفادي صورة خاطئة.
 const { query } = require('./db');
 
-const UA = 'wain-nrooh/2.0 (iraq tourism guide)';
+const UA = 'wain-nrooh/2.0 (https://wain-nrooh.onrender.com; hello@wainnrooh.com) iraq-tourism-guide';
 const MAX_KM = 60;
 
 function km(aLat, aLng, bLat, bLng) {
@@ -28,13 +28,14 @@ async function lookup(place) {
     headers: { 'User-Agent': UA, Accept: 'application/json' },
     signal: AbortSignal.timeout(8000),
   });
-  if (!res.ok) return null;
+  if (!res.ok) { console.warn(`[photos] ${place.wiki_title}: HTTP ${res.status}`); return null; }
   const j = await res.json();
-  if (j.type !== 'standard') return null; // نتجنب صفحات التوضيح
+  if (j.type !== 'standard') { console.warn(`[photos] ${place.wiki_title}: type ${j.type}`); return null; } // نتجنب صفحات التوضيح
   const src = pickImage(j);
-  if (!src.startsWith('https://upload.wikimedia.org/')) return null;
+  if (!src.startsWith('https://upload.wikimedia.org/')) { console.warn(`[photos] ${place.wiki_title}: no usable image`); return null; }
   if (j.coordinates && Number.isFinite(j.coordinates.lat)) {
-    if (km(place.lat, place.lng, j.coordinates.lat, j.coordinates.lon) > MAX_KM) return null;
+    const d = km(place.lat, place.lng, j.coordinates.lat, j.coordinates.lon);
+    if (d > MAX_KM) { console.warn(`[photos] ${place.wiki_title}: ${Math.round(d)}km away, rejected`); return null; }
   }
   const page = (j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page) || '';
   return { src, page };
@@ -55,7 +56,7 @@ async function run() {
       } catch (e) {
         console.warn('[photos]', p.name, e.message);
       }
-      await new Promise((s) => setTimeout(s, 200));
+      await new Promise((s) => setTimeout(s, 600));
     }
     if (rows.length) console.log(`[photos] ${ok}/${rows.length} photos fetched`);
   } catch (e) {
