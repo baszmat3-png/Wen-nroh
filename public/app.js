@@ -36,7 +36,7 @@ const T = {
 const IMG_OPTS = [['sam', 'آثار'], ['erb', 'فندق'], ['mnt', 'طبيعة'], ['food', 'مقهى'], ['rest', 'مطعم'], ['off', 'شركة'], ['car', 'سفريات'], ['room', 'غرفة'], ['night', 'ليلي']].map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 // صورة الغلاف: أول صورة مرفوعة، وإلا الصورة الافتراضية للنوع
 // صورة حقيقية فقط (مرفوعة أو من ويكيبيديا)؛ وإلا بديل محايد حسب النوع بدل صورة عامة لا تخص المكان
-const REAL = (x) => (x.images && x.images.length ? `/api/images/${esc(x.images[0])}` : /^https:\/\/upload\.wikimedia\.org\//.test(x.photo_url || '') ? esc(x.photo_url) : '');
+const REAL = (x) => (x.images && x.images.length ? `/api/images/${esc(x.images[0])}` : /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(x.photo_url || '') ? esc(x.photo_url) : '');
 const PH = { r: ['🍽️', '#f59e0b,#b45309'], h: ['🏨', '#60a5fa,#1d4ed8'], p: ['📍', '#34d399,#047857'], c: ['🧭', '#a78bfa,#6d28d9'], a: ['✈️', '#38bdf8,#0369a1'] };
 const ph = (t) => `<div class="ph" style="background:linear-gradient(135deg,${(PH[t] || PH.p)[1]})"><span>${(PH[t] || PH.p)[0]}</span></div>`;
 const img = (x) => REAL(x) || `/img/${esc(x.image)}.jpg`;

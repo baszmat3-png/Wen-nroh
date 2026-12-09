@@ -35,7 +35,7 @@ function accept(pg, place, requireCoords) {
   if (pg.pageprops && pg.pageprops.disambiguation !== undefined) return why('disambiguation');
   const src = pg.thumbnail && pg.thumbnail.source;
   if (!src) return why(`no thumbnail (title: ${pg.title})`);
-  if (!src.startsWith('https://upload.wikimedia.org/')) return why(`thumbnail host: ${src.slice(0, 40)}`);
+  if (!/^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(src)) return why(`thumbnail host: ${src.slice(0, 60)}`);
   const c = pg.coordinates && pg.coordinates[0];
   if (c) {
     const d = km(place.lat, place.lng, c.lat, c.lon);
