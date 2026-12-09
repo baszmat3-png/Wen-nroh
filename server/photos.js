@@ -14,31 +14,45 @@ function km(aLat, aLng, bLat, bLng) {
   return 12742 * Math.asin(Math.sqrt(h));
 }
 
-// يختار حجماً مناسباً (640px) إن كانت الصورة الأصلية أكبر، وإلا الأصلية نفسها
-function pickImage(j) {
-  const t = j.thumbnail && j.thumbnail.source;
-  const o = j.originalimage;
-  if (o && o.source && o.width >= 640 && t && /\/\d+px-/.test(t)) return t.replace(/\/\d+px-/, '/640px-');
-  if (o && o.source && o.width && o.width < 1600) return o.source;
-  return t || '';
+const API = 'https://en.wikipedia.org/w/api.php';
+const FIELDS = 'action=query&format=json&prop=pageimages%7Ccoordinates%7Cpageprops&piprop=thumbnail&pithumbsize=640&ppprop=disambiguation&colimit=1';
+
+async function call(qs) {
+  const res = await fetch(`${API}?${FIELDS}&${qs}`, {
+    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const j = await res.json();
+  return Object.values((j.query && j.query.pages) || {});
+}
+
+// نقبل الصفحة إن كانت مقالة (لا توضيح)، لها صورة حرة، وإحداثياتها (إن وُجدت) قرب المكان
+function accept(pg, place, requireCoords) {
+  if (!pg || pg.missing !== undefined || (pg.pageprops && pg.pageprops.disambiguation !== undefined)) return null;
+  const src = pg.thumbnail && pg.thumbnail.source;
+  if (!src || !src.startsWith('https://upload.wikimedia.org/')) return null;
+  const c = pg.coordinates && pg.coordinates[0];
+  if (c) {
+    if (km(place.lat, place.lng, c.lat, c.lon) > MAX_KM) return null;
+  } else if (requireCoords) {
+    return null;
+  }
+  return { src, page: `https://en.wikipedia.org/wiki/${encodeURIComponent(pg.title.replace(/ /g, '_'))}` };
 }
 
 async function lookup(place) {
-  const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(place.wiki_title)}`, {
-    headers: { 'User-Agent': UA, Accept: 'application/json' },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!res.ok) { console.warn(`[photos] ${place.wiki_title}: HTTP ${res.status}`); return null; }
-  const j = await res.json();
-  if (j.type !== 'standard') { console.warn(`[photos] ${place.wiki_title}: type ${j.type}`); return null; } // نتجنب صفحات التوضيح
-  const src = pickImage(j);
-  if (!src.startsWith('https://upload.wikimedia.org/')) { console.warn(`[photos] ${place.wiki_title}: no usable image`); return null; }
-  if (j.coordinates && Number.isFinite(j.coordinates.lat)) {
-    const d = km(place.lat, place.lng, j.coordinates.lat, j.coordinates.lon);
-    if (d > MAX_KM) { console.warn(`[photos] ${place.wiki_title}: ${Math.round(d)}km away, rejected`); return null; }
+  // 1) العنوان المحدد (مع اتباع التحويلات)
+  const direct = await call(`redirects=1&titles=${encodeURIComponent(place.wiki_title)}`);
+  let r = accept(direct[0], place, false);
+  if (r) return r;
+  // 2) بحث احتياطي: لا نقبله إلا بإحداثيات قريبة من المكان حتى لا تُربط صورة خاطئة
+  const found = await call(`generator=search&gsrlimit=3&gsrsearch=${encodeURIComponent(place.wiki_title.replace(/_/g, ' '))}`);
+  for (const pg of found) {
+    r = accept(pg, place, true);
+    if (r) return r;
   }
-  const page = (j.content_urls && j.content_urls.desktop && j.content_urls.desktop.page) || '';
-  return { src, page };
+  return null;
 }
 
 async function run() {
