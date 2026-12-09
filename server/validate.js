@@ -112,7 +112,8 @@ function parseSubmission(body = {}) {
   if (!v.area) errors.push('المنطقة مطلوبة');
   if (!TYPES.includes(v.type)) errors.push('النوع غير صالح');
   if (v.description.length < 10) errors.push('اكتب وصفاً لا يقل عن 10 أحرف');
-  if (!(v.lat >= -90 && v.lat <= 90) || !(v.lng >= -180 && v.lng <= 180) || (v.lat === 0 && v.lng === 0)) errors.push('حدّد موقع المكان على الخريطة');
+  if (!Number.isFinite(v.lat) || !Number.isFinite(v.lng)) errors.push('حدّد موقع المكان على الخريطة');
+  else if (v.lat < 28.9 || v.lat > 37.6 || v.lng < 38.6 || v.lng > 49.1) errors.push('الموقع يجب أن يكون داخل العراق');
   return { errors, value: v };
 }
 

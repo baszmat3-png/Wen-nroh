@@ -235,6 +235,28 @@ function loadMapbox() {
   return mapboxLoading;
 }
 
+// خريطة مقيّدة بالعراق: لا يمكن التحرك خارج الحدود، وباقي الدول مغطاة بطبقة رمادية
+const IRAQ_BOUNDS = [[38.6, 28.9], [49.1, 37.6]];
+function iraqMap(el, extra = {}) {
+  const map = new window.mapboxgl.Map({
+    container: el, style: 'mapbox://styles/mapbox/streets-v12', language: 'ar',
+    bounds: IRAQ_BOUNDS, fitBoundsOptions: { padding: 8 }, maxBounds: IRAQ_BOUNDS, minZoom: 4.5, maxZoom: 17,
+    cooperativeGestures: location.hash !== '#map', ...extra,
+  });
+  map.addControl(new window.mapboxgl.NavigationControl());
+  map.on('load', () => {
+    try {
+      map.addSource('countries', { type: 'vector', url: 'mapbox://mapbox.country-boundaries-v1' });
+      map.addLayer({
+        id: 'mask-outside-iraq', type: 'fill', source: 'countries', 'source-layer': 'country_boundaries',
+        filter: ['all', ['!=', ['get', 'iso_3166_1'], 'IQ'], ['any', ['==', ['get', 'worldview'], 'all'], ['in', 'US', ['get', 'worldview']]]],
+        paint: { 'fill-color': isDark() ? '#0b1220' : '#e8edf5', 'fill-opacity': 1 },
+      });
+    } catch { /* إن تعذّر تحميل الحدود تبقى القيود على التحرك */ }
+  });
+  return map;
+}
+
 async function realMap(places) {
   S.maps.forEach((m) => m.remove());
   S.maps = [];
@@ -242,8 +264,7 @@ async function realMap(places) {
   if (!els.length || !(await loadMapbox())) return;
   els.forEach((el) => {
     el.innerHTML = ''; el.dir = 'ltr';
-    const map = new window.mapboxgl.Map({ container: el, style: 'mapbox://styles/mapbox/streets-v12', center: [44.4, 33.8], zoom: 5, language: 'ar', cooperativeGestures: location.hash !== '#map' });
-    map.addControl(new window.mapboxgl.NavigationControl());
+    const map = iraqMap(el);
     places.forEach((x) => {
       const k = new window.mapboxgl.Marker({ color: T[x.type][1] }).setLngLat([x.lng, x.lat]).addTo(map);
       k.getElement().dataset.open = x.id; k.getElement().title = x.name;

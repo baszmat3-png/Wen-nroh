@@ -77,8 +77,7 @@ AFTER.push(async (r) => {
   const el = document.getElementById('pick');
   if (!el) return;
   el.hidden = false; el.dir = 'ltr';
-  pickMap = new window.mapboxgl.Map({ container: el, style: 'mapbox://styles/mapbox/streets-v12', center: AD.lng ? [AD.lng, AD.lat] : [44.4, 33.3], zoom: AD.lng ? 14 : 5, language: 'ar', cooperativeGestures: true });
-  pickMap.addControl(new window.mapboxgl.NavigationControl());
+  pickMap = iraqMap(el, AD.lng ? { bounds: undefined, center: [AD.lng, AD.lat], zoom: 14, cooperativeGestures: true } : { cooperativeGestures: true });
   pickMap.on('click', (e) => setPoint(e.lngLat.lat, e.lngLat.lng));
   if (AD.lng) setPoint(AD.lat, AD.lng);
 });

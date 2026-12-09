@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseRegister, parsePlace, clampInt } = require('../server/validate');
+const { parseRegister, parsePlace, parseSubmission, clampInt } = require('../server/validate');
 const { TtlCache } = require('../server/cache');
 
 test('تسجيل: يرفض بريداً وكلمة مرور غير صالحين', () => {
@@ -42,4 +42,10 @@ test('الذاكرة المؤقتة: انتهاء الصلاحية وحد الح
   c.set('d', 4, 5);
   await new Promise((r) => setTimeout(r, 15));
   assert.equal(c.get('d'), undefined);
+});
+
+test('إضافة مكان: يرفض موقعاً خارج العراق', () => {
+  const base = { name: 'مكان', area: 'x', type: 'p', description: 'وصف طويل جدا' };
+  assert.deepEqual(parseSubmission({ ...base, lat: 33.3, lng: 44.4 }).errors, []);
+  assert.ok(parseSubmission({ ...base, lat: 51.5, lng: -0.1 }).errors[0].includes('داخل العراق'));
 });
