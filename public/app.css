@@ -60,3 +60,6 @@ textarea{border:1px solid var(--ln);border-radius:14px;padding:12px;background:v
 .mapboxgl-marker svg{width:27px;height:41px;stroke:none}
 .mapboxgl-map{font:inherit}
 .map .mapboxgl-canvas{border-radius:24px}
+/* شعار Mapbox وزر المعلومات: نُصغّرهما فقط (شروط Mapbox تُلزم بإبقائهما ظاهرين) */
+.mapboxgl-ctrl-bottom-left .mapboxgl-ctrl-logo{transform:scale(.7);transform-origin:left bottom;opacity:.6}
+.mapboxgl-ctrl-attrib.mapboxgl-compact{transform:scale(.8);transform-origin:right bottom;opacity:.75}
