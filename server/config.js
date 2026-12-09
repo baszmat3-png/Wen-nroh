@@ -7,12 +7,22 @@ function num(name, def) {
   return Number.isFinite(v) && v > 0 ? v : def;
 }
 
+function needsSsl(url) {
+  try {
+    const host = new URL(url).hostname;
+    return host.includes('.') && host !== 'localhost' && host !== '127.0.0.1';
+  } catch {
+    return false;
+  }
+}
+
 const config = {
   isProd,
   port: num('PORT', 3000),
   databaseUrl: process.env.DATABASE_URL || '',
-  // Render Postgres الداخلي لا يحتاج SSL، والخارجي يحتاج. اضبط PGSSL=true عند الحاجة.
-  pgSsl: process.env.PGSSL === 'true',
+  // SSL تلقائي: الرابط الداخلي في Render (اسم مضيف بلا نقطة) أو localhost بدون SSL، والخارجي بـ SSL.
+  // يمكن فرضه بـ PGSSL=true أو تعطيله بـ PGSSL=false.
+  pgSsl: process.env.PGSSL ? process.env.PGSSL === 'true' : needsSsl(process.env.DATABASE_URL),
   pgPoolMax: num('PG_POOL_MAX', 10),
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '30d',

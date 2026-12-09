@@ -1,5 +1,6 @@
 # Blueprint لـ Render: خدمة ويب + قاعدة PostgreSQL
 # الاستخدام: Render Dashboard > New > Blueprint > اختر هذا المستودع
+# مضبوط على الخطة المجانية (Free). تنبيهات الخطة المجانية في README.md
 databases:
   - name: wain-nrooh-db
     plan: free
@@ -24,8 +25,11 @@ services:
         fromDatabase:
           name: wain-nrooh-db
           property: connectionString
-      - key: PGSSL
-        value: "true"
+      # الخطة المجانية: 512MB ذاكرة، فنقيّد الكومة ونستخدم عملية واحدة واتصالات قليلة
+      - key: NODE_OPTIONS
+        value: --max-old-space-size=384
+      - key: PG_POOL_MAX
+        value: 5
       - key: JWT_SECRET
         generateValue: true
       - key: WEB_CONCURRENCY
