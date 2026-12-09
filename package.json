@@ -13,6 +13,7 @@
     "dev": "node --watch --env-file-if-exists=.env server/index.js",
     "migrate": "node server/migrate.js",
     "seed": "node server/seed.js",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "photos": "node --env-file-if-exists=.env scripts/fetch-photos.js"
   }
 }

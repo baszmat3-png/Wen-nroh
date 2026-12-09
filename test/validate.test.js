@@ -49,3 +49,10 @@ test('إضافة مكان: يرفض موقعاً خارج العراق', () => {
   assert.deepEqual(parseSubmission({ ...base, lat: 33.3, lng: 44.4 }).errors, []);
   assert.ok(parseSubmission({ ...base, lat: 51.5, lng: -0.1 }).errors[0].includes('داخل العراق'));
 });
+
+test('الكتالوج: مفاتيح فريدة وإحداثيات داخل العراق', () => {
+  const { CATALOG, validateCatalog } = require('../server/data/iraq-catalog');
+  assert.deepEqual(validateCatalog(), []);
+  assert.ok(CATALOG.length >= 50);
+  assert.ok(validateCatalog([{ key: 'x', type: 'p', lat: 51.5, lng: -0.1 }]).length === 1);
+});

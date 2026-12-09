@@ -9,7 +9,7 @@ const { TYPES, clampInt } = require('../validate');
 const router = express.Router();
 const cache = new TtlCache(500);
 
-const COLS = `id, name, area, type, rating::float8 AS rating, featured, image, images, lat, lng, description, phone, services, website`;
+const COLS = `id, name, area, type, rating::float8 AS rating, featured, image, images, lat, lng, description, phone, services, website, photo_url, photo_credit, coord_approx`;
 
 // المسافة بالكيلومتر (هافرساين) داخل SQL
 const distSql = (latP, lngP) =>

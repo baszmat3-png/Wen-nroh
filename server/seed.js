@@ -3,6 +3,7 @@
 const { query, close } = require('./db');
 const { config, assertConfig } = require('./config');
 const { hashPassword } = require('./auth');
+const { CATALOG, validateCatalog } = require('./data/iraq-catalog');
 
 // type: r مطعم، h فندق، p مكان سياحي، c شركة سياحة، a شركة طيران
 const PLACES = [
@@ -20,6 +21,23 @@ const PLACES = [
   ['طيران تجريبي', 'بغداد، المطار', 'a', 4.0, 'off', false, 33.26, 44.23],
 ];
 
+// استيراد الكتالوج: آمن للتكرار (ext_key فريد) ولا يلمس تعديلات المشرف على الصور والتقييم
+async function seedCatalog() {
+  const errors = validateCatalog();
+  if (errors.length) throw new Error('الكتالوج غير صالح: ' + errors.join('; '));
+  let added = 0;
+  for (const p of CATALOG) {
+    const r = await query(
+      `INSERT INTO places (ext_key, name, area, type, rating, image, lat, lng, description, wiki_title, coord_approx)
+       VALUES ($1,$2,$3,$4,0,$5,$6,$7,$8,$9,$10)
+       ON CONFLICT (ext_key) WHERE ext_key IS NOT NULL DO NOTHING`,
+      [p.key, p.name, p.area, p.type, p.image || 'sam', p.lat, p.lng, p.desc, p.wiki, p.approx]
+    );
+    added += r.rowCount;
+  }
+  if (added) console.log(`[seed] catalog: added ${added} places`);
+}
+
 async function seed() {
   const { rows } = await query('SELECT count(*)::int AS n FROM places');
   if (rows[0].n === 0) {
@@ -31,6 +49,8 @@ async function seed() {
     }
     console.log(`[seed] inserted ${PLACES.length} places`);
   }
+
+  await seedCatalog();
 
   if (config.adminEmail && config.adminPassword) {
     const hash = await hashPassword(config.adminPassword);
