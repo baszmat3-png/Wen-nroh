@@ -13,6 +13,7 @@ function getPool() {
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 5_000,
       statement_timeout: 10_000,
+      ...(config.dbSchema ? { options: `-c search_path=${config.dbSchema},public` } : {}),
       ssl: config.pgSsl ? { rejectUnauthorized: false } : undefined,
     });
     pool.on('error', (err) => {

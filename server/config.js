@@ -23,6 +23,8 @@ const config = {
   // SSL تلقائي: الرابط الداخلي في Render (اسم مضيف بلا نقطة) أو localhost بدون SSL، والخارجي بـ SSL.
   // يمكن فرضه بـ PGSSL=true أو تعطيله بـ PGSSL=false.
   pgSsl: process.env.PGSSL ? process.env.PGSSL === 'true' : needsSsl(process.env.DATABASE_URL),
+  // مخطط منفصل داخل القاعدة (مفيد عند مشاركة قاعدة واحدة مع تطبيقات أخرى). اتركه فارغاً لاستخدام public.
+  dbSchema: /^[a-z_][a-z0-9_]{0,40}$/.test(process.env.DB_SCHEMA || '') ? process.env.DB_SCHEMA : '',
   pgPoolMax: num('PG_POOL_MAX', 10),
   jwtSecret: process.env.JWT_SECRET || '',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '30d',

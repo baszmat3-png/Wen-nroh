@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { getPool, close } = require('./db');
+const { config } = require('./config');
 
 const DIR = path.join(__dirname, '..', 'migrations');
 const LOCK_ID = 727301; // يمنع تشغيل الترحيل من أكثر من نسخة في نفس اللحظة
@@ -11,6 +12,7 @@ async function migrate() {
   const client = await getPool().connect();
   try {
     await client.query('SELECT pg_advisory_lock($1)', [LOCK_ID]);
+    if (config.dbSchema) await client.query(`CREATE SCHEMA IF NOT EXISTS ${config.dbSchema}`); // الاسم تم التحقق منه بنمط صارم في config
     await client.query(
       'CREATE TABLE IF NOT EXISTS schema_migrations (name text PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now())'
     );
