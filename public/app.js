@@ -244,12 +244,13 @@ function iraqMap(el, extra = {}) {
     cooperativeGestures: location.hash !== '#map', ...extra,
   });
   map.addControl(new window.mapboxgl.NavigationControl());
+  map.on('error', (e) => console.warn('[map]', e.error && e.error.message));
   map.on('load', () => {
     try {
       map.addSource('countries', { type: 'vector', url: 'mapbox://mapbox.country-boundaries-v1' });
       map.addLayer({
         id: 'mask-outside-iraq', type: 'fill', source: 'countries', 'source-layer': 'country_boundaries',
-        filter: ['all', ['!=', ['get', 'iso_3166_1'], 'IQ'], ['any', ['==', ['get', 'worldview'], 'all'], ['in', 'US', ['get', 'worldview']]]],
+        filter: ['all', ['!=', ['get', 'iso_3166_1'], 'IQ'], ['any', ['==', ['get', 'worldview'], 'all'], ['==', ['get', 'worldview'], 'US']]],
         paint: { 'fill-color': isDark() ? '#0b1220' : '#e8edf5', 'fill-opacity': 1 },
       });
     } catch { /* إن تعذّر تحميل الحدود تبقى القيود على التحرك */ }
