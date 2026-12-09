@@ -175,7 +175,6 @@ ${sec('أماكن مميزة', 'اختيارات تستحق التجربة', fea
       : `<div class="box">${item('👤', 'تسجيل الدخول / إنشاء حساب', 'احفظ مفضلتك على حسابك', 'login')}</div>`;
     return bar('الإعدادات') + `<div class="gt">الحساب</div>${account}<div class="gt">المظهر واللغة</div><div class="box"><button class="it" data-theme-btn>🌙<div>الوضع الليلي<div class="mu">${isDark() ? 'الوضع الليلي مفعّل' : 'الوضع الفاتح مفعّل'}</div></div>${isDark() ? '🔵' : '⚪'}</button><div class="it">🌐<div>اللغة<div class="mu">العربية</div></div></div></div>` +
       (S.user ? `<div class="gt">مساهماتي</div><div class="box">${item('➕', 'إضافة مكان أو شركة', 'تُراجع قبل ظهورها للجميع', 'add')}${item('📋', 'طلباتي وعروضي', 'حالة المراجعة وإضافة العروض', 'mine')}</div>` : '') +
-      (S.user && S.user.role === 'admin' ? `<div class="gt">الإدارة</div><div class="box"><a class="it" href="/admin/">🛠️<div>لوحة التحكم<div class="mu">إدارة كل شيء</div></div>${ic('go')}</a></div>` : '') +
       `<div class="gt">عن التطبيق</div><div class="box">${item('ⓘ', 'حول التطبيق', 'وين نروح؟ · دليل سياحي عراقي', 'about')}${item('🛡️', 'سياسة الخصوصية', '', 'privacy')}${item('⚖️', 'شروط الاستخدام', '', 'terms')}</div><div class="gt">الدعم والمشاركة</div><div class="box"><button class="it" data-share>🔗<div>مشاركة التطبيق</div>${ic('go')}</button><div class="it">✉️<div>تواصل معنا<div class="mu">hello@wainnrooh.com</div></div></div></div><p class="c mu">${esc(S.msg)}</p>${logo(54)}<p class="c mu">وين نروح؟<br>الإصدار 2.0.0</p>`;
   },
 
