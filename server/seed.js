@@ -37,6 +37,7 @@ async function seedCatalog() {
   }
   if (added) console.log(`[seed] catalog: added ${added} places`);
   for (const p of CATALOG) {
+    if (p.wiki) await query("UPDATE places SET wiki_title = $1 WHERE ext_key = $2 AND photo_url = '' AND wiki_title <> $1", [p.wiki, p.key]);
     if (p.site) await query("UPDATE places SET website = $1 WHERE ext_key = $2 AND website = ''", [p.site, p.key]);
   }
   // الأماكن الأولية القديمة: نربط الصحيح منها بمقالة ويكيبيديا ليأخذ صورته الحقيقية

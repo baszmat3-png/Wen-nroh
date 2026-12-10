@@ -114,6 +114,41 @@ async function runSites() {
   if (rows.length) console.log(`[photos] official sites: ${ok}/${rows.length}`);
 }
 
+// صور حرة (ويكيميديا كومنز) مأخوذة قرب إحداثيات المكان. فقط للأماكن ذات الإحداثيات الدقيقة (coord_approx = false)
+// حتى لا تُنسب صورة جار إلى فندق أو مقهى إحداثياته تقريبية.
+async function fromCommons(p) {
+  const qs = `action=query&format=json&generator=geosearch&ggscoord=${p.lat}%7C${p.lng}&ggsradius=2000&ggsnamespace=6&ggslimit=15` +
+    '&prop=imageinfo&iiprop=url%7Cmime%7Csize&iiurlwidth=640';
+  const res = await fetch(`https://commons.wikimedia.org/w/api.php?${qs}`, { headers: { 'User-Agent': UA }, signal: AbortSignal.timeout(10000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const pages = Object.values(((await res.json()).query || {}).pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+  for (const pg of pages) {
+    const ii = pg.imageinfo && pg.imageinfo[0];
+    if (!ii || ii.mime !== 'image/jpeg' || !ii.thumburl || ii.width < 800) continue;
+    return { src: ii.thumburl, page: ii.descriptionurl || 'https://commons.wikimedia.org/' };
+  }
+  return null;
+}
+
+async function runCommons() {
+  const { rows } = await query("SELECT id, name, lat, lng FROM places WHERE ext_key IS NOT NULL AND photo_url = '' AND NOT coord_approx AND type IN ('p','a') ORDER BY id");
+  let ok = 0;
+  for (const p of rows) {
+    try {
+      const r = await fromCommons(p);
+      if (r) {
+        await query('UPDATE places SET photo_url = $1, photo_credit = $2, updated_at = now() WHERE id = $3', [r.src, r.page, p.id]);
+        ok++;
+        console.log(`[photos] commons ${p.name}: ${r.page}`);
+      } else console.warn(`[photos] commons ${p.name}: nothing nearby`);
+    } catch (e) {
+      console.warn('[photos] commons', p.name, e.message);
+    }
+    await new Promise((s) => setTimeout(s, 600));
+  }
+  if (rows.length) console.log(`[photos] commons: ${ok}/${rows.length}`);
+}
+
 async function run() {
   if (process.env.PHOTOS_AUTOFETCH === '0') return;
   try {
@@ -133,6 +168,7 @@ async function run() {
     }
     if (rows.length) console.log(`[photos] ${ok}/${rows.length} photos fetched`);
     await runSites();
+    await runCommons();
   } catch (e) {
     console.warn('[photos] skipped:', e.message);
   }
