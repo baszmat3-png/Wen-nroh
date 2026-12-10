@@ -60,6 +60,60 @@ async function lookup(place) {
   return null;
 }
 
+// صورة المشاركة (og:image) من الموقع الرسمي. للأماكن المدرجة في الكتالوج فقط (ext_key) حتى لا يُطلب
+// عنوان أدخله مستخدم (SSRF). نخزّن الرابط فقط (لا ننسخ الصورة) ونعرض رابط الموقع كمصدر.
+function metaImage(html, base) {
+  const head = html.slice(0, 200000);
+  const tags = head.match(/<meta\b[^>]*>/gi) || [];
+  for (const key of ['og:image:secure_url', 'og:image', 'twitter:image']) {
+    for (const t of tags) {
+      const name = /(?:property|name)\s*=\s*["']([^"']+)["']/i.exec(t);
+      if (!name || name[1].toLowerCase() !== key) continue;
+      const c = /content\s*=\s*["']([^"']+)["']/i.exec(t);
+      if (!c) continue;
+      try {
+        const u = new URL(c[1].replace(/&amp;/g, '&'), base);
+        if (u.protocol === 'https:') return u.href;
+      } catch { /* تجاهل */ }
+    }
+  }
+  return '';
+}
+
+async function fromSite(place) {
+  const res = await fetch(place.website, {
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; wain-nrooh-linkpreview/1.0)', Accept: 'text/html' },
+    redirect: 'follow',
+    signal: AbortSignal.timeout(10000),
+  });
+  if (!res.ok) { console.warn(`[photos] site ${place.website}: HTTP ${res.status}`); return null; }
+  const img = metaImage(await res.text(), res.url || place.website);
+  if (!img) { console.warn(`[photos] site ${place.website}: no og:image`); return null; }
+  // نتأكد أن الرابط صورة فعلاً
+  const head = await fetch(img, { method: 'HEAD', signal: AbortSignal.timeout(8000), headers: { 'User-Agent': UA } }).catch(() => null);
+  const type = head && head.headers.get('content-type');
+  if (!head || !head.ok || !/^image\//i.test(type || '')) { console.warn(`[photos] site ${place.website}: og:image not an image (${head ? head.status : 'err'})`); return null; }
+  return { src: img, page: place.website };
+}
+
+async function runSites() {
+  const { rows } = await query("SELECT id, name, website FROM places WHERE ext_key IS NOT NULL AND website <> '' AND photo_url = '' ORDER BY id");
+  let ok = 0;
+  for (const p of rows) {
+    try {
+      const r = await fromSite(p);
+      if (r) {
+        await query('UPDATE places SET photo_url = $1, photo_credit = $2, updated_at = now() WHERE id = $3', [r.src, r.page, p.id]);
+        ok++;
+      }
+    } catch (e) {
+      console.warn('[photos] site', p.name, e.message);
+    }
+    await new Promise((s) => setTimeout(s, 800));
+  }
+  if (rows.length) console.log(`[photos] official sites: ${ok}/${rows.length}`);
+}
+
 async function run() {
   if (process.env.PHOTOS_AUTOFETCH === '0') return;
   try {
@@ -78,6 +132,7 @@ async function run() {
       await new Promise((s) => setTimeout(s, 600));
     }
     if (rows.length) console.log(`[photos] ${ok}/${rows.length} photos fetched`);
+    await runSites();
   } catch (e) {
     console.warn('[photos] skipped:', e.message);
   }

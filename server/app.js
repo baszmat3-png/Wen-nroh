@@ -24,7 +24,7 @@ function createApp() {
           'script-src': ["'self'", 'https://api.mapbox.com'],
           'style-src': ["'self'", "'unsafe-inline'", 'https://api.mapbox.com', 'https://fonts.googleapis.com'],
           'font-src': ["'self'", 'https://fonts.gstatic.com'],
-          'img-src': ["'self'", 'data:', 'blob:', 'https://*.mapbox.com', 'https://upload.wikimedia.org', 'https://thumb.wikimedia.org'],
+          'img-src': ["'self'", 'data:', 'blob:', 'https://*.mapbox.com', 'https:'],
           'connect-src': ["'self'", 'https://*.mapbox.com'],
           'worker-src': ["'self'", 'blob:'],
           'child-src': ["'self'", 'blob:'],

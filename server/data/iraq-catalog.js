@@ -6,7 +6,7 @@
 // wiki: عنوان مقالة ويكيبيديا الإنجليزية، يستعمله scripts/fetch-photos.js لجلب صورة حرة الترخيص.
 // التقييم 0 = غير مقيَّم بعد (لا نختلق تقييمات). الهاتف فارغ عمداً حتى يضيفه صاحب المكان.
 const E = (key, name, area, type, lat, lng, desc, extra = {}) => ({
-  key, name, area, type, lat, lng, desc, wiki: '', approx: false, image: undefined, ...extra,
+  key, name, area, type, lat, lng, desc, wiki: '', site: '', approx: false, image: undefined, ...extra,
 });
 
 const CATALOG = [
@@ -40,7 +40,7 @@ const CATALOG = [
   E('h-sheraton-baghdad', 'شيراتون بغداد (عشتار)', 'بغداد، ساحة الفردوس', 'h', 33.3077, 44.4200,
     'فندق دولي مطل على دجلة، مجاور لفندق فلسطين.', { image: 'erb', approx: true }),
   E('h-babylon-rotana', 'فندق بابل (روتانا)', 'بغداد، الكرادة', 'h', 33.2990, 44.4030,
-    'فندق فاخر على ضفة دجلة في الجادرية/الكرادة.', { image: 'erb', approx: true }),
+    'فندق فاخر على ضفة دجلة في الجادرية/الكرادة.', { image: 'erb', approx: true, site: 'https://www.rotana.com/rotanahotelandresorts/iraq/baghdad/babylonrotana' }),
   E('h-mansour-melia', 'فندق المنصور ميليا', 'بغداد، المنصور', 'h', 33.3180, 44.3500,
     'فندق في حي المنصور الراقي غرب بغداد.', { image: 'erb', approx: true }),
   E('a-iraqi-airways', 'الخطوط الجوية العراقية', 'بغداد', 'a', 33.2625, 44.2346,
@@ -118,7 +118,7 @@ const CATALOG = [
   E('p-darbandikhan', 'بحيرة دربندخان', 'السليمانية', 'p', 35.1094, 45.6966,
     'بحيرة سد دربندخان بين الجبال، وجهة للتنزه والمطاعم المطلة على الماء.', { wiki: 'Darbandikhan_Lake', image: 'mnt' }),
   E('h-rotana-erbil', 'روتانا أربيل', 'أربيل', 'h', 36.1950, 44.0200,
-    'فندق دولي في أربيل.', { image: 'erb', approx: true }),
+    'فندق دولي في أربيل.', { image: 'erb', approx: true, site: 'https://www.rotana.com/rotanahotelandresorts/iraq/erbil/erbilrotana' }),
   E('h-divan-erbil', 'ديفان أربيل', 'أربيل', 'h', 36.1980, 44.0150,
     'فندق دولي في أربيل.', { image: 'erb', approx: true }),
   E('h-sheraton-erbil', 'شيراتون أربيل', 'أربيل، عنكاوا', 'h', 36.2320, 43.9880,
@@ -160,7 +160,7 @@ const CATALOG = [
   E('p-sawa-lake', 'بحيرة ساوة', 'المثنى، السماوة', 'p', 31.3333, 45.0000,
     'بحيرة مالحة منعزلة في صحراء المثنى بلا روافد ظاهرة، تُعرف بأسطورتها وجمالها الهادئ.', { wiki: 'Sawa_Lake', image: 'mnt', approx: true }),
   E('h-basra-grand-millennium', 'غراند ميلينيوم البصرة السيف', 'البصرة، مناوي باشا', 'h', 30.5070, 47.8100,
-    'فندق من فئة خمس نجوم في البصرة، من خيارات الإقامة الأولى لزوار المدينة ورجال الأعمال.', { image: 'erb', approx: true }),
+    'فندق من فئة خمس نجوم في البصرة، من خيارات الإقامة الأولى لزوار المدينة ورجال الأعمال.', { image: 'erb', approx: true, site: 'https://www.millenniumhotels.com/en/basra/grand-millennium-al-seef-basra/' }),
   E('h-zenat-alhayat', 'فندق زينة الحياة', 'البصرة، البراضعية', 'h', 30.5200, 47.7900,
     'فندق في البصرة مصنّف بخمس نجوم على موقع الحجز Booking.com.', { image: 'erb', approx: true }),
   E('h-basra-airport', 'فندق مطار البصرة الدولي', 'البصرة، طريق المطار', 'h', 30.5420, 47.6700,
@@ -214,17 +214,17 @@ const CATALOG = [
 
   // ───────────── شركات الطيران (دولية معروفة) ─────────────
   E('a-turkish', 'الخطوط الجوية التركية', 'تركيا · رحلات إلى العراق', 'a', 33.2625, 44.2346,
-    'ناقل دولي معروف يربط مدن العراق بإسطنبول، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Turkish_Airlines', image: 'off', approx: true }),
+    'ناقل دولي معروف يربط مدن العراق بإسطنبول، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Turkish_Airlines', image: 'off', approx: true, site: 'https://www.turkishairlines.com/' }),
   E('a-qatar', 'القطرية', 'قطر · رحلات إلى العراق', 'a', 33.2625, 44.2346,
-    'ناقل دولي معروف يربط مدن العراق بالدوحة، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Qatar_Airways', image: 'off', approx: true }),
+    'ناقل دولي معروف يربط مدن العراق بالدوحة، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Qatar_Airways', image: 'off', approx: true, site: 'https://www.qatarairways.com/' }),
   E('a-emirates', 'طيران الإمارات', 'الإمارات · رحلات إلى العراق', 'a', 33.2625, 44.2346,
-    'ناقل دولي معروف يربط العراق بدبي، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Emirates_(airline)', image: 'off', approx: true }),
+    'ناقل دولي معروف يربط العراق بدبي، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Emirates_(airline)', image: 'off', approx: true, site: 'https://www.emirates.com/' }),
   E('a-flydubai', 'فلاي دبي', 'الإمارات · رحلات إلى العراق', 'a', 33.2625, 44.2346,
-    'ناقل اقتصادي دولي معروف يربط العراق بدبي، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Flydubai', image: 'off', approx: true }),
+    'ناقل اقتصادي دولي معروف يربط العراق بدبي، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Flydubai', image: 'off', approx: true, site: 'https://www.flydubai.com/' }),
   E('a-royal-jordanian', 'الملكية الأردنية', 'الأردن · رحلات إلى العراق', 'a', 33.2625, 44.2346,
-    'ناقل دولي معروف يربط العراق بعمّان، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Royal_Jordanian', image: 'off', approx: true }),
+    'ناقل دولي معروف يربط العراق بعمّان، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Royal_Jordanian', image: 'off', approx: true, site: 'https://www.rj.com/' }),
   E('a-mea', 'طيران الشرق الأوسط (ميدل إيست)', 'لبنان · رحلات إلى العراق', 'a', 33.2625, 44.2346,
-    'ناقل لبناني معروف يربط العراق ببيروت، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Middle_East_Airlines', image: 'off', approx: true }),
+    'ناقل لبناني معروف يربط العراق ببيروت، تحقق من الرحلات الحالية قبل الحجز.', { wiki: 'Middle_East_Airlines', image: 'off', approx: true, site: 'https://www.mea.com.lb/' }),
 ];
 
 // حارس: لا تُسمح إحداثيات خارج العراق (يمنع أخطاء الكتابة قبل وصولها للقاعدة)

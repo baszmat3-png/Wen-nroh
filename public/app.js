@@ -36,7 +36,7 @@ const T = {
 const IMG_OPTS = [['sam', 'آثار'], ['erb', 'فندق'], ['mnt', 'طبيعة'], ['food', 'مقهى'], ['rest', 'مطعم'], ['off', 'شركة'], ['car', 'سفريات'], ['room', 'غرفة'], ['night', 'ليلي']].map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 // صورة الغلاف: أول صورة مرفوعة، وإلا الصورة الافتراضية للنوع
 // صورة حقيقية فقط (مرفوعة أو من ويكيبيديا)؛ وإلا بديل محايد حسب النوع بدل صورة عامة لا تخص المكان
-const REAL = (x) => (x.images && x.images.length ? `/api/images/${esc(x.images[0])}` : /^https:\/\/(upload|thumb)\.wikimedia\.org\//.test(x.photo_url || '') ? esc(x.photo_url) : '');
+const REAL = (x) => (x.images && x.images.length ? `/api/images/${esc(x.images[0])}` : /^https:\/\//.test(x.photo_url || '') ? esc(x.photo_url) : '');
 const PH = { r: ['🍽️', '#f59e0b,#b45309'], h: ['🏨', '#60a5fa,#1d4ed8'], p: ['📍', '#34d399,#047857'], c: ['🧭', '#a78bfa,#6d28d9'], a: ['✈️', '#38bdf8,#0369a1'] };
 const ph = (t) => `<div class="ph" style="background:linear-gradient(135deg,${(PH[t] || PH.p)[1]})"><span>${(PH[t] || PH.p)[0]}</span></div>`;
 const img = (x) => REAL(x) || `/img/${esc(x.image)}.jpg`;
@@ -201,7 +201,7 @@ ${sec('أماكن مميزة', 'اختيارات تستحق التجربة', fea
     const maps = `https://www.google.com/maps/search/?api=1&query=${x.lat},${x.lng}`;
     const gallery = x.images && x.images.length > 1 ? `<div class="scroll gallery">${x.images.map((i) => `<img src="${imgUrl(i)}" alt="" loading="lazy">`).join('')}</div>` : '';
     const site = x.website ? `<p><a class="lnk" href="${esc(x.website)}" target="_blank" rel="noopener noreferrer">🌐 الموقع الإلكتروني</a></p>` : '';
-    const credit = x.photo_credit && /^https:\/\//.test(x.photo_credit) ? `<p class="mu"><small>الصورة: <a class="lnk" href="${esc(x.photo_credit)}" target="_blank" rel="noopener noreferrer">ويكيبيديا / ويكيميديا كومنز</a></small></p>` : '';
+    const credit = x.photo_credit && /^https:\/\//.test(x.photo_credit) ? `<p class="mu"><small>الصورة: <a class="lnk" href="${esc(x.photo_credit)}" target="_blank" rel="noopener noreferrer">${/wikipedia\.org/.test(x.photo_credit) ? 'ويكيبيديا' : 'الموقع الرسمي'}</a></small></p>` : '';
     const offers = off.items.length ? `<div class="gt">العروض</div><div class="box">${off.items.map((o) => `<div class="it"><div><b>${esc(o.title)}</b>${o.price_text ? ` <em class="pr">${esc(o.price_text)}</em>` : ''}<div class="mu">${esc(o.details)}${o.valid_until ? ` · حتى ${esc(String(o.valid_until).slice(0, 10))}` : ''}</div></div></div>`).join('')}</div>` : '';
     return bar(esc(x.name), 'places') + card({ ...x, distance: S.me ? haversine(S.me, x) : null }, 0) + gallery +
       `<div class="box" style="padding:16px;line-height:1.9"><p class="mu">${T[x.type][0]} في ${esc(x.area)}</p>${x.description ? `<p>${esc(x.description)}</p>` : ''}${x.services ? `<h3 style="margin-top:10px;white-space:normal">الخدمات</h3><p class="mu" style="white-space:pre-line">${esc(x.services)}</p>` : ''}${x.phone ? `<p dir="ltr" style="text-align:right"><a class="lnk" href="tel:${esc(x.phone)}">${esc(x.phone)}</a></p>` : ''}${site}${x.coord_approx ? '<p class="mu"><small>📌 الموقع تقريبي على مستوى الحي</small></p>' : ''}${credit}<p><a class="btn" href="${maps}" target="_blank" rel="noopener noreferrer">افتح في الخرائط</a></p></div>${offers}`;
